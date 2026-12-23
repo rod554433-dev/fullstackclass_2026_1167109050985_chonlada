@@ -1,0 +1,326 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <title>Product Store</title>
+
+    <script>
+        var products = [];
+        var cart = [];
+
+        // Submit Product Form
+        function submitForm() {
+            const productName = document.getElementById('productName').value.trim();
+            const productDescription = document.getElementById('productDescription').value.trim();
+            const productCategory = document.getElementById('productCategory').value;
+            const productPrice = Number(document.getElementById('productPrice').value);
+            const isActive = document.getElementById('active').checked;
+
+            if (!productName || !productCategory ||
+                !Number.isFinite(productPrice) || productPrice <= 0) {
+
+                var toastEl = document.getElementById('toast-container');
+                var toast = new bootstrap.Toast(toastEl);
+                toast.show();
+                return;
+            }
+
+            const product = {
+                id: Date.now(),
+                name: productName,
+                description: productDescription,
+                category: productCategory,
+                price: productPrice,
+                active: isActive
+            };
+
+            products.push(product);
+
+            // Reset Form
+            document.getElementById('productName').value = '';
+            document.getElementById('productDescription').value = '';
+            document.getElementById('productCategory').value = '';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('active').checked = false;
+
+            displayProducts();
+        }
+
+        // Display and Filter Products
+        function displayProducts() {
+            const productList = document.getElementById('productList');
+            productList.innerHTML = '';
+
+            const searchQuery = document.getElementById('keyword').value.toLowerCase();
+            const selectedCategory = document.getElementById('categoryFilter').value;
+
+            let filteredProducts = products.filter(product => {
+
+                const matchKeyword =
+                    product.name.toLowerCase().includes(searchQuery) ||
+                    product.description.toLowerCase().includes(searchQuery) ||
+                    product.category.toLowerCase().includes(searchQuery);
+
+                const matchCategory =
+                    selectedCategory === 'all' ||
+                    product.category === selectedCategory;
+
+                return matchKeyword && matchCategory;
+            });
+
+            filteredProducts.forEach((product) => {
+                const productItem = document.createElement('div');
+
+                productItem.className = 'mb-2 p-2 col-12 col-md-6 col-lg-4';
+
+                productItem.innerHTML = `
+                    <div class="card shadow-sm h-100">
+                        <img src="https://placehold.co/300x150"
+                             class="card-img-top"
+                             alt="Product">
+
+                        <div class="card-body">
+                            <h5 class="card-title">${product.name}</h5>
+
+                            <p class="card-text">${product.description}</p>
+
+                            <p class="card-text">
+                                Category: ${product.category}
+                            </p>
+
+                            <p class="text-muted">
+                                ${product.active ? 'Active' : 'Inactive'}
+                            </p>
+
+                            <h5 class="text-danger">
+                                ${product.price.toFixed(2)} บาท
+                            </h5>
+
+                            <button class="btn btn-primary w-100"
+                                onclick="addToCart(${product.id})">
+                                <i class="bi bi-cart-plus"></i>
+                                Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                productList.appendChild(productItem);
+            });
+        }
+
+        // Add Product to Cart
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+
+            if (product) {
+                cart.push(product);
+                displayCart();
+
+                alert('เพิ่มสินค้าลงใน Cart เรียบร้อยแล้ว!');
+            }
+        }
+
+        // Display Cart and Calculate Total
+        function displayCart() {
+            const cartList = document.getElementById('cartList');
+            const totalPrice = document.getElementById('totalPrice');
+
+            cartList.innerHTML = '';
+
+            let total = 0;
+
+            cart.forEach((product, index) => {
+                total += product.price;
+
+                cartList.innerHTML += `
+                    <div class="d-flex justify-content-between align-items-center border-bottom p-2">
+                        <span>
+                            ${product.name} - ${product.price.toFixed(2)} บาท
+                        </span>
+
+                        <button class="btn btn-danger btn-sm"
+                            onclick="removeFromCart(${index})">
+                            <i class="bi bi-trash"></i> Remove
+                        </button>
+                    </div>
+                `;
+            });
+
+            if (cart.length === 0) {
+                cartList.innerHTML = '<p class="text-muted">Your cart is empty.</p>';
+            }
+
+            totalPrice.innerText = total.toFixed(2);
+        }
+
+        // Remove Product from Cart
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            displayCart();
+        }
+
+    </script>
+</head>
+
+<body>
+
+    <div class="container mt-4">
+
+        <h2 class="mb-3">Product Store</h2>
+
+        <!-- Product Form -->
+        <button class="btn btn-secondary" type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#productForm">
+            Add New Product
+        </button>
+
+        <form id="productForm" class="collapse mt-3">
+
+            <div class="mb-3">
+                <label class="form-label">Product Name:</label>
+                <input type="text" id="productName" class="form-control">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Product Description:</label>
+                <textarea id="productDescription"
+                    class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Product Category:</label>
+
+                <select id="productCategory" class="form-select">
+                    <option value="">Select a category</option>
+                    <option value="electronics">Electronics</option>
+                    <option value="clothing">Clothing</option>
+                    <option value="books">Books</option>
+                </select>
+            </div>
+
+            <!-- Price Field -->
+            <div class="mb-3">
+                <label class="form-label">Product Price:</label>
+                <input type="number" id="productPrice"
+                    class="form-control"
+                    placeholder="Enter product price"
+                    min="0.01" step="0.01">
+            </div>
+
+            <div class="mb-3">
+                <input class="form-check-input"
+                    type="checkbox" id="active">
+
+                <label class="form-check-label" for="active">
+                    Active
+                </label>
+            </div>
+
+            <button type="button" class="btn btn-success"
+                onclick="submitForm()">
+                Submit
+            </button>
+
+        </form>
+
+        <!-- Search and Category Filter -->
+        <div class="row mt-4">
+
+            <div class="col-md-6 mb-2">
+                <div class="input-group">
+                    <input type="text" class="form-control"
+                        id="keyword"
+                        placeholder="Search products...">
+
+                    <button class="btn btn-outline-secondary"
+                        type="button"
+                        onclick="displayProducts()">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="col-md-6 mb-2">
+                <select id="categoryFilter"
+                    class="form-select"
+                    onchange="displayProducts()">
+
+                    <option value="all">All Categories</option>
+                    <option value="electronics">Electronics</option>
+                    <option value="clothing">Clothing</option>
+                    <option value="books">Books</option>
+
+                </select>
+            </div>
+
+        </div>
+
+        <!-- Product List -->
+        <div class="mt-3 border p-3">
+
+            <h5>Products:</h5>
+
+            <div id="productList" class="row"></div>
+
+        </div>
+
+        <!-- Shopping Cart -->
+        <div class="mt-4 border p-3">
+
+            <h4>
+                <i class="bi bi-cart"></i>
+                Shopping Cart
+            </h4>
+
+            <div id="cartList">
+                <p class="text-muted">Your cart is empty.</p>
+            </div>
+
+            <hr>
+
+            <div class="d-flex justify-content-between">
+                <h5>Total Price:</h5>
+
+                <h5 class="text-danger">
+                    <span id="totalPrice">0.00</span> บาท
+                </h5>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+
+        <div class="toast" role="alert" id="toast-container">
+
+            <div class="toast-header">
+                <h5>Notify!</h5>
+
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="toast">
+                </button>
+            </div>
+
+            <div class="toast-body">
+                Please enter product name, category and a valid price.
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
